@@ -8,9 +8,23 @@
 
 body {
     overflow: hidden;
-    background-color: #111;
+    background-color: #050510;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     color: white;
+}
+
+/* Scanline Overlay */
+body::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+    background-size: 100% 2px, 3px 100%;
+    pointer-events: none;
+    z-index: 999;
 }
 
 canvas {
@@ -29,74 +43,65 @@ canvas {
     display: flex;
     justify-content: center;
     align-items: center;
+    z-index: 1000;
 }
 
 #start-screen {
-    background: rgba(0, 0, 0, 0.8);
-    padding: 2rem;
+    background: rgba(10, 10, 20, 0.7);
+    padding: 3rem;
     border-radius: 1rem;
     text-align: center;
     pointer-events: auto;
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
 }
 
 h1 {
-    margin-bottom: 1rem;
-    font-size: 2rem;
-    background: linear-gradient(45deg, #ff00cc, #3333ff);
+    margin-bottom: 1.5rem;
+    font-size: 3rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    background: linear-gradient(90deg, #ff00cc, #3333ff);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+    text-shadow: 0 0 20px rgba(51, 51, 255, 0.5);
 }
 
 button {
-    background: linear-gradient(45deg, #ff00cc, #3333ff);
-    border: none;
-    padding: 1rem 2rem;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 1rem 3rem;
     color: white;
     font-size: 1.2rem;
-    border-radius: 2rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-radius: 0.5rem;
     cursor: pointer;
-    margin-top: 1rem;
-    transition: transform 0.1s;
+    margin-top: 2rem;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+button:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
 }
 
 button:active {
-    transform: scale(0.95);
-}
-
-#webgpu-help {
-    margin-top: 2rem;
-    font-size: 0.9rem;
-    color: #aaa;
-    background: rgba(255, 255, 255, 0.1);
-    padding: 1rem;
-    border-radius: 0.5rem;
-}
-
-#webgpu-help p {
-    margin: 0.5rem 0;
+    transform: scale(0.98);
 }
 
 .small {
-    font-size: 0.8rem;
-    opacity: 0.8;
-}
-
-code {
-    background: rgba(0, 0, 0, 0.3);
-    padding: 0.2rem 0.4rem;
-    text-align: center;
-    pointer-events: auto;
-    backdrop-filter: blur(10px);
-    border: 2px solid #33ff33;
-}
-
-#win-screen h1 {
-    background: linear-gradient(45deg, #33ff33, #ccff33);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    font-size: 0.9rem;
+    opacity: 0.6;
+    margin-top: 1rem;
+    letter-spacing: 1px;
 }
 
 /* --- New HUD Styles --- */
@@ -111,18 +116,19 @@ code {
     justify-content: space-between;
     align-items: center;
     pointer-events: none;
-    /* Let clicks pass through except for buttons */
 }
 
 #timer {
-    font-size: 1.5rem;
+    font-family: 'Courier New', monospace;
+    font-size: 2rem;
     font-weight: bold;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    color: #fff;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
 }
 
 #settings-btn {
     pointer-events: auto;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.4);
     border: 1px solid rgba(255, 255, 255, 0.2);
     width: 50px;
     height: 50px;
@@ -133,22 +139,25 @@ code {
     font-size: 1.5rem;
     margin: 0;
     backdrop-filter: blur(10px);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
 }
 
 #settings-btn:hover {
-    background: rgba(255, 255, 255, 0.2);
-    transform: scale(1.1);
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+    transform: rotate(90deg);
 }
 
 #controls-hint {
     position: absolute;
-    bottom: 30px;
+    bottom: 40px;
     width: 100%;
     text-align: center;
-    font-size: 0.9rem;
-    opacity: 0.7;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    opacity: 0.5;
 }
 
 /* --- Modal Styles --- */
@@ -159,8 +168,8 @@ code {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(5px);
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(10px);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -169,13 +178,13 @@ code {
 }
 
 .modal-content {
-    background: rgba(20, 20, 20, 0.85);
-    padding: 2rem;
-    border-radius: 1.5rem;
+    background: rgba(20, 20, 25, 0.9);
+    padding: 2.5rem;
+    border-radius: 1rem;
     width: 90%;
-    max-width: 400px;
+    max-width: 450px;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 50px rgba(0, 0, 0, 0.8);
     text-align: center;
     animation: slideUp 0.3s ease;
 }
@@ -183,7 +192,11 @@ code {
 .modal-content h2 {
     margin-bottom: 2rem;
     font-size: 2rem;
-    letter-spacing: 2px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.9);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 1rem;
 }
 
 .setting-group {
@@ -192,38 +205,31 @@ code {
     align-items: center;
     margin-bottom: 1.5rem;
     padding: 0.5rem 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .setting-group label {
-    font-size: 1.1rem;
-    color: #ddd;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #aaa;
 }
 
 .setting-group.vertical {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.5rem;
-}
-
-.setting-group.vertical label {
-    font-size: 0.9rem;
-    color: #aaa;
-}
-
-.setting-group.vertical input[type="range"] {
-    width: 100%;
+    gap: 0.8rem;
 }
 
 /* Dropdown */
 .dropdown {
-    background: #333;
+    background: rgba(0, 0, 0, 0.3);
     color: white;
-    border: 1px solid #555;
-    padding: 0.5rem;
-    border-radius: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 0.5rem 1rem;
+    border-radius: 0.25rem;
     font-size: 1rem;
     outline: none;
+    cursor: pointer;
 }
 
 /* Toggle Switch */
@@ -231,7 +237,7 @@ code {
     position: relative;
     display: inline-block;
     width: 50px;
-    height: 28px;
+    height: 26px;
 }
 
 .switch input {
@@ -247,37 +253,42 @@ code {
     left: 0;
     right: 0;
     bottom: 0;
-    background-color: #444;
+    background-color: #333;
     transition: .4s;
     border-radius: 34px;
+    border: 1px solid #555;
 }
 
 .slider:before {
     position: absolute;
     content: "";
-    height: 20px;
-    width: 20px;
-    left: 4px;
-    bottom: 4px;
-    background-color: white;
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #aaa;
     transition: .4s;
     border-radius: 50%;
 }
 
 input:checked+.slider {
-    background-color: #33ff33;
+    background-color: #333;
+    border-color: #33ff33;
 }
 
 input:checked+.slider:before {
-    transform: translateX(22px);
+    transform: translateX(24px);
+    background-color: #33ff33;
+    box-shadow: 0 0 10px #33ff33;
 }
 
 /* Segmented Control */
 .segmented-control {
-    background: #333;
+    background: rgba(0, 0, 0, 0.3);
     padding: 4px;
-    border-radius: 8px;
+    border-radius: 0.5rem;
     display: flex;
+    border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .segmented-control input {
@@ -285,33 +296,40 @@ input:checked+.slider:before {
 }
 
 .segmented-control label {
-    padding: 6px 12px;
+    padding: 8px 16px;
     cursor: pointer;
-    border-radius: 6px;
-    font-size: 0.9rem;
-    transition: background 0.2s;
-    color: #aaa;
+    border-radius: 0.25rem;
+    font-size: 0.8rem;
+    transition: all 0.2s;
+    color: #666;
+    text-transform: uppercase;
+    font-weight: bold;
 }
 
 .segmented-control input:checked+label {
-    background: #555;
+    background: rgba(255, 255, 255, 0.1);
     color: white;
-    font-weight: bold;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.1);
 }
 
 /* Action Buttons */
 .action-buttons {
-    margin-top: 2rem;
+    margin-top: 2.5rem;
     display: flex;
     flex-direction: column;
     gap: 1rem;
 }
 
 .primary-btn {
-    background: linear-gradient(45deg, #33ff33, #00cc00);
-    color: black;
-    font-weight: bold;
+    background: rgba(51, 255, 51, 0.1);
+    border: 1px solid #33ff33;
+    color: #33ff33;
     margin: 0;
+}
+
+.primary-btn:hover {
+    background: rgba(51, 255, 51, 0.2);
+    box-shadow: 0 0 20px rgba(51, 255, 51, 0.3);
 }
 
 .danger-btn {
@@ -319,12 +337,15 @@ input:checked+.slider:before {
     border: 1px solid #ff3333;
     color: #ff3333;
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.9rem;
     padding: 0.8rem;
+    opacity: 0.8;
 }
 
 .danger-btn:hover {
     background: rgba(255, 51, 51, 0.1);
+    opacity: 1;
+    box-shadow: 0 0 15px rgba(255, 51, 51, 0.2);
 }
 
 @keyframes fadeIn {

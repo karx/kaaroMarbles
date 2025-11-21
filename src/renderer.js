@@ -36,7 +36,8 @@ export class Renderer {
             lightDir: [0.5, 1.0, 0.3],
             lightColor: [1.0, 1.0, 1.0],
             ambientColor: [0.4, 0.4, 0.4],
-            clearColor: [0.5, 0.7, 0.9, 1.0]
+            clearColor: [0.5, 0.7, 0.9, 1.0],
+            marbleColor: [1.0, 0.5, 0.0] // Default Orange
         };
 
         // Current (What we have)
@@ -47,6 +48,7 @@ export class Renderer {
             lightColor: [1.0, 0.0, 1.0],
             ambientColor: [0.2, 0.0, 0.3],
             clearColor: [0.1, 0.0, 0.15, 1.0],
+            marbleColor: [1.0, 0.0, 0.5], // Default Hot Pink
             eye: [0, 50, 50],   // For smooth camera movement
             center: [0, 0, 0]
         };
@@ -96,23 +98,29 @@ export class Renderer {
         this.lightingMode = mode;
         switch (mode) {
             case 'night':
+                // Gold Grid vs White/Blue Marble
                 this.target.lightDir = [0.2, 1.0, 0.2];
-                this.target.lightColor = [0.4, 0.4, 0.6];
-                this.target.ambientColor = [0.1, 0.1, 0.2];
-                this.target.clearColor = [0.05, 0.05, 0.1, 1.0];
+                this.target.lightColor = [1.0, 0.8, 0.2]; // Gold
+                this.target.ambientColor = [0.1, 0.1, 0.1];
+                this.target.clearColor = [0.05, 0.05, 0.05, 1.0];
+                this.target.marbleColor = [0.8, 0.9, 1.0]; // Cool White
                 break;
             case 'neon':
+                // Cyan Grid vs Hot Pink Marble (Complementary)
                 this.target.lightDir = [0.5, 0.5, 1.0];
-                this.target.lightColor = [1.0, 0.0, 1.0];
-                this.target.ambientColor = [0.2, 0.0, 0.3];
-                this.target.clearColor = [0.1, 0.0, 0.15, 1.0];
+                this.target.lightColor = [0.0, 1.0, 1.0]; // Cyan
+                this.target.ambientColor = [0.05, 0.0, 0.1]; // Deep Void
+                this.target.clearColor = [0.05, 0.0, 0.1, 1.0];
+                this.target.marbleColor = [1.0, 0.0, 0.5]; // Hot Pink
                 break;
             case 'day':
             default:
+                // Grey Grid vs Orange Marble (High Contrast)
                 this.target.lightDir = [0.5, 1.0, 0.3];
-                this.target.lightColor = [1.0, 1.0, 1.0];
-                this.target.ambientColor = [0.4, 0.4, 0.4];
-                this.target.clearColor = [0.5, 0.7, 0.9, 1.0];
+                this.target.lightColor = [0.3, 0.3, 0.3]; // Dark Grey
+                this.target.ambientColor = [0.6, 0.6, 0.6];
+                this.target.clearColor = [0.5, 0.7, 0.9, 1.0]; // Sky Blue
+                this.target.marbleColor = [1.0, 0.5, 0.0]; // Orange
                 break;
         }
     }
@@ -187,16 +195,20 @@ export class Renderer {
             layout(location = 2) in vec3 a_normal;
             layout(location = 3) in vec2 a_texCoord;
             
-            uniform mat4 u_mvp;
+            uniform mat4 u_model;
+            uniform mat4 u_viewProjection;
             
             out vec4 v_color;
             out vec3 v_normal;
             out vec2 v_texCoord;
+            out vec3 v_worldPos;
             
             void main() {
-                gl_Position = u_mvp * vec4(a_position, 1.0);
+                vec4 worldPos = u_model * vec4(a_position, 1.0);
+                gl_Position = u_viewProjection * worldPos;
+                v_worldPos = worldPos.xyz;
                 v_color = a_color;
-                v_normal = a_normal;
+                v_normal = mat3(u_model) * a_normal; // Simple normal transform (assumes uniform scale)
                 v_texCoord = a_texCoord;
             }
         `;
@@ -207,27 +219,125 @@ export class Renderer {
             in vec4 v_color;
             in vec3 v_normal;
             in vec2 v_texCoord;
+            in vec3 v_worldPos;
             
             uniform sampler2D u_sampler;
             uniform int u_useTexture; // 1 = yes, 0 = no
+            uniform int u_isTerrain;  // 1 = terrain, 0 = marble
+            
             uniform vec3 u_lightDir;
             uniform vec3 u_lightColor;
             uniform vec3 u_ambientColor;
+            uniform vec3 u_viewPos;
+            uniform vec3 u_marbleColor;
             
             out vec4 outColor;
             
+            // Grid parameters
+            const float gridSize = 10.0;
+            const float gridWidth = 0.5;
+            
             void main() {
+                vec3 normal = normalize(v_normal);
                 vec3 lightDir = normalize(u_lightDir);
-                float diff = max(dot(normalize(v_normal), lightDir), 0.0);
+                vec3 viewDir = normalize(u_viewPos - v_worldPos);
+                
+                // --- Lighting ---
+                float diff = max(dot(normal, lightDir), 0.0);
                 vec3 ambient = u_ambientColor;
                 vec3 diffuse = diff * u_lightColor;
                 
-                vec4 texColor = v_color;
-                if (u_useTexture == 1) {
-                    texColor = texture(u_sampler, v_texCoord);
+                // Specular
+                vec3 reflectDir = reflect(-lightDir, normal);
+                float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.0);
+                vec3 specular = u_lightColor * spec * 0.5;
+                
+                vec4 baseColor = v_color;
+                
+                // --- Procedural Materials ---
+                
+                if (u_isTerrain == 1) {
+                    // Detect surface type based on normal and world position
+                    float isVertical = 1.0 - abs(normal.y); // 1.0 for vertical walls, 0.0 for horizontal
+                    float isTop = step(0.9, normal.y); // 1.0 if facing up (wall top), 0.0 otherwise
+                    float isFloor = step(0.0, -normal.y) * (1.0 - isTop); // 1.0 if facing down (floor)
+                    
+                    // Grid Shader
+                    if (u_useTexture == 1) {
+                         baseColor = texture(u_sampler, v_texCoord);
+                    } else {
+                        // Procedural Grid for floor
+                        vec2 gridPos = v_worldPos.xz / gridSize;
+                        vec2 gridFract = fract(gridPos);
+                        vec2 gridDeriv = fwidth(gridPos);
+                        
+                        // Anti-aliased grid lines
+                        vec2 gridLine = smoothstep(vec2(1.0) - gridWidth * gridDeriv * 20.0, vec2(1.0), gridFract) + 
+                                        smoothstep(gridWidth * gridDeriv * 20.0, vec2(0.0), gridFract);
+                                        
+                        float gridFactor = max(gridLine.x, gridLine.y);
+                        
+                        // Mix dark background with bright grid lines
+                        vec3 gridColor = u_lightColor; // Use light color for grid
+                        vec3 floorColor = u_ambientColor * 0.5;
+                        
+                        baseColor = vec4(mix(floorColor, gridColor, gridFactor), 1.0);
+                        specular = vec3(0.0); // No specular on floor
+                    }
+                    
+                    // Wall Sides - Emissive lighting
+                    if (isVertical > 0.5) {
+                        vec3 wallEmissive = u_lightColor * 0.8; // Strong emission
+                        baseColor.rgb = wallEmissive;
+                        diffuse = vec3(0.0);
+                        ambient = wallEmissive * 0.3;
+                    }
+                    
+                    // Wall Tops - Brighter with edge highlights
+                    if (isTop > 0.5 && v_worldPos.y > 0.5) {
+                        // Edge detection for wall tops
+                        vec2 topGridPos = v_worldPos.xz / gridSize;
+                        vec2 topGridFract = fract(topGridPos);
+                        vec2 edgeDist = min(topGridFract, 1.0 - topGridFract);
+                        float edgeFactor = smoothstep(0.0, 0.1, min(edgeDist.x, edgeDist.y));
+                        
+                        // Brighter top surface with glowing edges
+                        vec3 topEmissive = u_lightColor * 1.2; // Extra bright
+                        vec3 edgeGlow = u_lightColor * 1.5;
+                        baseColor.rgb = mix(edgeGlow, topEmissive, edgeFactor);
+                        diffuse = vec3(0.0);
+                        ambient = topEmissive * 0.4;
+                        specular = u_lightColor * 0.3; // Add specular to tops
+                    }
+                } else {
+                    // Marble Shader (Fresnel + Specular)
+                    if (u_useTexture == 1) {
+                        baseColor = texture(u_sampler, v_texCoord);
+                    } else {
+                        baseColor = vec4(u_marbleColor, 1.0); // Use uniform marble color
+                    }
+                    
+                    // Fresnel Effect
+                    float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
+                    vec3 fresnelColor = u_lightColor * fresnel;
+                    
+                    diffuse += fresnelColor;
                 }
                 
-                vec3 finalColor = texColor.rgb * (ambient + diffuse);
+                vec3 finalColor = baseColor.rgb * (ambient + diffuse) + specular;
+                
+                // --- Fog ---
+                float dist = length(u_viewPos - v_worldPos);
+                float fogStart = 50.0;
+                float fogEnd = 150.0;
+                float fogFactor = clamp((dist - fogStart) / (fogEnd - fogStart), 0.0, 1.0);
+                
+                // Fog color (mix with clear color approx)
+                vec3 fogColor = vec3(0.05, 0.05, 0.1); // Deep dark blue/black
+                if (length(u_ambientColor) > 0.5) fogColor = vec3(0.6, 0.7, 0.8); // Day fog
+                
+                finalColor = mix(finalColor, fogColor, fogFactor);
+                
                 outColor = vec4(finalColor, 1.0);
             }
         `;
@@ -245,12 +355,16 @@ export class Renderer {
             return;
         }
 
-        this.uniforms.mvp = this.gl.getUniformLocation(this.program, 'u_mvp');
+        this.uniforms.model = this.gl.getUniformLocation(this.program, 'u_model');
+        this.uniforms.viewProjection = this.gl.getUniformLocation(this.program, 'u_viewProjection');
         this.uniforms.sampler = this.gl.getUniformLocation(this.program, 'u_sampler');
         this.uniforms.useTexture = this.gl.getUniformLocation(this.program, 'u_useTexture');
+        this.uniforms.isTerrain = this.gl.getUniformLocation(this.program, 'u_isTerrain');
         this.uniforms.lightDir = this.gl.getUniformLocation(this.program, 'u_lightDir');
         this.uniforms.lightColor = this.gl.getUniformLocation(this.program, 'u_lightColor');
         this.uniforms.ambientColor = this.gl.getUniformLocation(this.program, 'u_ambientColor');
+        this.uniforms.viewPos = this.gl.getUniformLocation(this.program, 'u_viewPos');
+        this.uniforms.marbleColor = this.gl.getUniformLocation(this.program, 'u_marbleColor');
     }
 
     compileShader(type, source) {
@@ -468,6 +582,7 @@ export class Renderer {
         this.current.lightColor = this.lerpVec3(this.current.lightColor, this.target.lightColor, t);
         this.current.ambientColor = this.lerpVec3(this.current.ambientColor, this.target.ambientColor, t);
         this.current.clearColor = this.lerpVec4(this.current.clearColor, this.target.clearColor, t);
+        this.current.marbleColor = this.lerpVec3(this.current.marbleColor, this.target.marbleColor, t);
 
         // Apply Clear Color
         const cc = this.current.clearColor;
@@ -505,22 +620,27 @@ export class Renderer {
         const viewMatrix = mat4.lookAt(mat4.create(), this.current.eye, this.current.center, targetUp);
         const viewProjectionMatrix = mat4.multiply(mat4.create(), projectionMatrix, viewMatrix);
 
-        // Lighting Params
+        // Global Uniforms
         gl.uniform3fv(this.uniforms.lightDir, this.current.lightDir);
         gl.uniform3fv(this.uniforms.lightColor, this.current.lightColor);
         gl.uniform3fv(this.uniforms.ambientColor, this.current.ambientColor);
+        gl.uniform3fv(this.uniforms.viewPos, this.current.eye);
+        gl.uniform3fv(this.uniforms.marbleColor, this.current.marbleColor);
+        gl.uniformMatrix4fv(this.uniforms.viewProjection, false, viewProjectionMatrix);
 
         // Texture flag
         const useTex = this.useTextures ? 1 : 0;
 
         // --- Draw Terrain ---
         if (this.terrainVAO) {
-            gl.uniformMatrix4fv(this.uniforms.mvp, false, viewProjectionMatrix);
+            const modelMatrix = mat4.create(); // Identity
+            gl.uniformMatrix4fv(this.uniforms.model, false, modelMatrix);
 
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, this.textures.floor);
             gl.uniform1i(this.uniforms.sampler, 0);
             gl.uniform1i(this.uniforms.useTexture, useTex);
+            gl.uniform1i(this.uniforms.isTerrain, 1); // Enable Grid
 
             gl.bindVertexArray(this.terrainVAO);
             gl.drawElements(gl.TRIANGLES, this.terrainIndexCount, gl.UNSIGNED_INT, 0);
@@ -533,14 +653,14 @@ export class Renderer {
                 this.physicsState.position.y,
                 this.physicsState.position.z
             ]);
-            const mvp = mat4.multiply(mat4.create(), viewProjectionMatrix, modelMatrix);
 
-            gl.uniformMatrix4fv(this.uniforms.mvp, false, mvp);
+            gl.uniformMatrix4fv(this.uniforms.model, false, modelMatrix);
 
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, this.textures.marble);
             gl.uniform1i(this.uniforms.sampler, 0);
             gl.uniform1i(this.uniforms.useTexture, useTex);
+            gl.uniform1i(this.uniforms.isTerrain, 0); // Enable Marble Shader
 
             gl.bindVertexArray(this.marbleVAO);
             gl.drawElements(gl.TRIANGLES, this.marbleIndexCount, gl.UNSIGNED_INT, 0);
