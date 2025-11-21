@@ -28,6 +28,13 @@ export class Renderer {
         // Settings & State for Interpolation
         this.useTextures = false;
         this.cameraMode = 'follow';
+        this.enableCollisionFlash = true; // New setting
+
+        // Dynamic lighting state
+        this.flashIntensity = 0.0;
+        this.flashDecayRate = 5.0; // Flash fades over time
+        this.goalPosition = [17.0, 17.0]; // Goal at grid (17, 17)
+        this.marbleVelocity = 0.0; // Speed magnitude
 
         // Targets (What we want)
         this.target = {
@@ -123,6 +130,23 @@ export class Renderer {
                 this.target.marbleColor = [1.0, 0.5, 0.0]; // Orange
                 break;
         }
+    }
+
+    // Trigger collision flash effect
+    triggerCollisionFlash(intensity = 1.0) {
+        if (this.enableCollisionFlash) {
+            this.flashIntensity = Math.min(intensity, 2.0); // Cap at 2x
+        }
+    }
+
+    // Update marble velocity for speed glow
+    updateVelocity(vx, vz) {
+        this.marbleVelocity = Math.sqrt(vx * vx + vz * vz);
+    }
+
+    // Toggle collision flash setting
+    setCollisionFlash(enabled) {
+        this.enableCollisionFlash = enabled;
     }
 
     async init() {
@@ -231,6 +255,12 @@ export class Renderer {
             uniform vec3 u_viewPos;
             uniform vec3 u_marbleColor;
             
+            // Dynamic lighting uniforms
+            uniform float u_flashIntensity;
+            uniform vec2 u_goalPosition;
+            uniform float u_time;
+            uniform float u_marbleSpeed;
+            
             out vec4 outColor;
             
             // Grid parameters
@@ -288,6 +318,19 @@ export class Renderer {
                     // Wall Sides - Emissive lighting
                     if (isVertical > 0.5) {
                         vec3 wallEmissive = u_lightColor * 0.8; // Strong emission
+                        
+                        // Goal Highlighting - Pulsing beacon effect
+                        float distToGoal = distance(v_worldPos.xz, u_goalPosition);
+                        float goalProximity = smoothstep(15.0, 5.0, distToGoal); // Brighten within 15 units
+                        float goalPulse = sin(u_time * 3.0) * 0.5 + 0.5; // Pulse 0.0 to 1.0
+                        float goalBoost = goalProximity * goalPulse * 0.5; // Up to +50% brightness
+                        
+                        wallEmissive *= (1.0 + goalBoost);
+                        
+                        // Collision Flash - Add white flash
+                        vec3 flashColor = vec3(1.0, 1.0, 1.0);
+                        wallEmissive = mix(wallEmissive, flashColor, u_flashIntensity * 0.7);
+                        
                         baseColor.rgb = wallEmissive;
                         diffuse = vec3(0.0);
                         ambient = wallEmissive * 0.3;
@@ -304,24 +347,44 @@ export class Renderer {
                         // Brighter top surface with glowing edges
                         vec3 topEmissive = u_lightColor * 1.2; // Extra bright
                         vec3 edgeGlow = u_lightColor * 1.5;
+                        
+                        // Goal highlighting on tops too
+                        float distToGoal = distance(v_worldPos.xz, u_goalPosition);
+                        float goalProximity = smoothstep(15.0, 5.0, distToGoal);
+                        float goalPulse = sin(u_time * 3.0) * 0.5 + 0.5;
+                        topEmissive *= (1.0 + goalProximity * goalPulse * 0.5);
+                        edgeGlow *= (1.0 + goalProximity * goalPulse * 0.5);
+                        
+                        // Collision flash on tops
+                        vec3 flashColor = vec3(1.0, 1.0, 1.0);
+                        topEmissive = mix(topEmissive, flashColor, u_flashIntensity * 0.7);
+                        edgeGlow = mix(edgeGlow, flashColor, u_flashIntensity * 0.7);
+                        
                         baseColor.rgb = mix(edgeGlow, topEmissive, edgeFactor);
                         diffuse = vec3(0.0);
                         ambient = topEmissive * 0.4;
                         specular = u_lightColor * 0.3; // Add specular to tops
                     }
                 } else {
-                    // Marble Shader (Fresnel + Specular)
+                    // Marble Shader (Fresnel + Specular + Speed Glow)
                     if (u_useTexture == 1) {
                         baseColor = texture(u_sampler, v_texCoord);
                     } else {
                         baseColor = vec4(u_marbleColor, 1.0); // Use uniform marble color
                     }
                     
-                    // Fresnel Effect
+                    // Speed-based glow intensity (0.0 to 1.0)
+                    float speedGlow = clamp(u_marbleSpeed / 20.0, 0.0, 1.0); // Max at speed 20
+                    
+                    // Fresnel Effect - Enhanced by speed
                     float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.0);
-                    vec3 fresnelColor = u_lightColor * fresnel;
+                    vec3 fresnelColor = u_lightColor * fresnel * (1.0 + speedGlow);
                     
                     diffuse += fresnelColor;
+                    
+                    // Speed glow adds outer aura
+                    ambient += u_marbleColor * speedGlow * 0.5;
+                    specular *= (1.0 + speedGlow * 0.5); // Brighter specular when fast
                 }
                 
                 vec3 finalColor = baseColor.rgb * (ambient + diffuse) + specular;
@@ -365,6 +428,12 @@ export class Renderer {
         this.uniforms.ambientColor = this.gl.getUniformLocation(this.program, 'u_ambientColor');
         this.uniforms.viewPos = this.gl.getUniformLocation(this.program, 'u_viewPos');
         this.uniforms.marbleColor = this.gl.getUniformLocation(this.program, 'u_marbleColor');
+
+        // Dynamic lighting uniforms
+        this.uniforms.flashIntensity = this.gl.getUniformLocation(this.program, 'u_flashIntensity');
+        this.uniforms.goalPosition = this.gl.getUniformLocation(this.program, 'u_goalPosition');
+        this.uniforms.time = this.gl.getUniformLocation(this.program, 'u_time');
+        this.uniforms.marbleSpeed = this.gl.getUniformLocation(this.program, 'u_marbleSpeed');
     }
 
     compileShader(type, source) {
@@ -584,6 +653,12 @@ export class Renderer {
         this.current.clearColor = this.lerpVec4(this.current.clearColor, this.target.clearColor, t);
         this.current.marbleColor = this.lerpVec3(this.current.marbleColor, this.target.marbleColor, t);
 
+        // Flash decay
+        if (this.flashIntensity > 0) {
+            const dt = 0.016; // Approx 60fps
+            this.flashIntensity = Math.max(0, this.flashIntensity - this.flashDecayRate * dt);
+        }
+
         // Apply Clear Color
         const cc = this.current.clearColor;
         gl.clearColor(cc[0], cc[1], cc[2], cc[3]);
@@ -627,6 +702,12 @@ export class Renderer {
         gl.uniform3fv(this.uniforms.viewPos, this.current.eye);
         gl.uniform3fv(this.uniforms.marbleColor, this.current.marbleColor);
         gl.uniformMatrix4fv(this.uniforms.viewProjection, false, viewProjectionMatrix);
+
+        // Dynamic lighting uniforms
+        gl.uniform1f(this.uniforms.flashIntensity, this.flashIntensity);
+        gl.uniform2fv(this.uniforms.goalPosition, this.goalPosition);
+        gl.uniform1f(this.uniforms.time, timestamp / 1000.0); // Convert to seconds
+        gl.uniform1f(this.uniforms.marbleSpeed, this.marbleVelocity);
 
         // Texture flag
         const useTex = this.useTextures ? 1 : 0;

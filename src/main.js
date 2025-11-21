@@ -58,6 +58,14 @@ class Game {
             });
         }
 
+        const flashToggle = document.getElementById('flash-toggle');
+        if (flashToggle) {
+            flashToggle.checked = this.renderer.enableCollisionFlash;
+            flashToggle.addEventListener('change', (e) => {
+                this.renderer.setCollisionFlash(e.target.checked);
+            });
+        }
+
         const cameraRadios = document.getElementsByName('camera');
         for (const radio of cameraRadios) {
             radio.addEventListener('change', (e) => {
@@ -146,7 +154,13 @@ class Game {
 
         if (events && events.collision) {
             this.audio.playCollision(events.velocity);
+            // Trigger collision flash based on impact velocity
+            const flashIntensity = Math.min(events.velocity / 10.0, 2.0);
+            this.renderer.triggerCollisionFlash(flashIntensity);
         }
+
+        // Update renderer with velocity for speed glow
+        this.renderer.updateVelocity(this.physics.velocity.x, this.physics.velocity.z);
 
         // Check Win Condition
         // End is at (17, 17) roughly. Let's say > 15 in both X and Z
