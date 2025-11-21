@@ -1,0 +1,3 @@
+[build]
+  publish = "src"
+  command = "" # No build command needed for raw static files

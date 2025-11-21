@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gravity Marbles</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <div id="ui-layer">
+        <div id="start-screen">
+            <h1>Gravity Marbles</h1>
+            <p>Master Gravity. Conquer the Maze.</p>
+            <p class="small">Tilt your device or use Arrow Keys</p>
+            <button id="start-btn">Enter the Void</button>
+        </div>
+
+        <div id="hud" style="display: none;">
+            <div id="top-bar">
+                <div id="timer">0.00s</div>
+                <button id="settings-btn" aria-label="Settings">⚙️</button>
+            </div>
+            <div id="controls-hint">Tilt phone or use Arrow Keys</div>
+        </div>
+
+        <div id="settings-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <h2>PAUSED</h2>
+
+                <div class="setting-group">
+                    <label>Textures</label>
+                    <label class="switch">
+                        <input type="checkbox" id="texture-toggle">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="setting-group">
+                    <label>Theme</label>
+                    <select id="theme-select" class="dropdown">
+                        <option value="day">Day</option>
+                        <option value="night">Night</option>
+                        <option value="neon">Neon</option>
+                    </select>
+                </div>
+
+                <div class="setting-group">
+                    <label>Camera</label>
+                    <div class="segmented-control">
+                        <input type="radio" name="camera" value="follow" id="cam-follow" checked>
+                        <label for="cam-follow">Follow</label>
+
+                        <input type="radio" name="camera" value="top" id="cam-top">
+                        <label for="cam-top">Top</label>
+                    </div>
+                </div>
+
+                <div id="camera-details">
+                    <div class="setting-group vertical">
+                        <label>Zoom</label>
+                        <input type="range" id="cam-zoom" min="20" max="80" value="40">
+                    </div>
+                    <div class="setting-group vertical">
+                        <label>Angle</label>
+                        <input type="range" id="cam-angle" min="10" max="80" value="30">
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="resume-btn" class="primary-btn">Resume</button>
+                    <button id="restart-btn" class="danger-btn">Restart Level</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="win-screen" style="display: none;">
+            <h1>You Win!</h1>
+            <p>Generating new maze...</p>
+        </div>
+    </div>
+    <script type="module" src="main.js"></script>
+</body>
+
+</html>
