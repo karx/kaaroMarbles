@@ -15,8 +15,6 @@ class Game {
 
         this.lastTime = 0;
         this.running = false;
-        this.lastTime = 0;
-        this.running = false;
         this.paused = false;
         this.levelStartTime = 0;
         this.pauseStartTime = 0;
@@ -115,7 +113,9 @@ class Game {
 
         this.running = true;
         this.paused = false;
-        this.levelStartTime = performance.now();
+        const now = performance.now();
+        this.lastTime = now; // Prevent huge dt on first frame, especially mobile
+        this.levelStartTime = now;
         this.totalPausedTime = 0;
         requestAnimationFrame((t) => this.loop(t));
     }
@@ -203,8 +203,9 @@ class Game {
 
         this.running = true;
         this.paused = false;
-        this.lastTime = performance.now();
-        this.levelStartTime = performance.now();
+        const now = performance.now();
+        this.lastTime = now; // Avoid large first-frame delta after reset
+        this.levelStartTime = now;
         this.totalPausedTime = 0;
         this.audio.playStart();
         requestAnimationFrame((t) => this.loop(t));

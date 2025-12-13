@@ -177,7 +177,6 @@ export class Renderer {
         this.textures.marble = await this.loadTexture('assets/marble.png');
 
         this.gl.enable(this.gl.DEPTH_TEST);
-        this.gl.enable(this.gl.DEPTH_TEST);
         this.setLightingMode('day'); // Initialize lighting
 
         console.log("WebGL 2.0 initialized");

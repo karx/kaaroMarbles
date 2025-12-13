@@ -40,10 +40,29 @@ export class Input {
         }
     }
 
+    transformForScreenOrientation(beta, gamma) {
+        const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
+            ? screen.orientation.angle
+            : (typeof window.orientation === 'number' ? window.orientation : 0);
+
+        switch (angle) {
+            case 90:
+                return { beta: gamma, gamma: -beta };
+            case -90:
+            case 270:
+                return { beta: -gamma, gamma: beta };
+            case 180:
+                return { beta: -beta, gamma: -gamma };
+            default:
+                return { beta, gamma }; // 0deg portrait
+        }
+    }
+
     getState() {
         // Mix real sensor data with debug keyboard data
-        let beta = this.orientation.beta;
-        let gamma = this.orientation.gamma;
+        const oriented = this.transformForScreenOrientation(this.orientation.beta, this.orientation.gamma);
+        let beta = oriented.beta;
+        let gamma = oriented.gamma;
 
         // Debug override
         if (this.keys['ArrowUp']) beta += 10;
