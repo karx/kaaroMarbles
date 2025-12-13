@@ -6,6 +6,7 @@ export class Renderer {
         this.gl = null;
         this.program = null;
         this.terrainDims = null;
+        this.terrainCenter = { x: 0, z: 0 };
 
         // Terrain buffers
         this.terrainVAO = null;
@@ -460,6 +461,9 @@ export class Renderer {
             height: terrain.height,
             cellSize: terrain.cellSize || 2.0
         };
+        // Grid generation centers cells asymmetrically; actual center sits at -cellSize/2 on both axes
+        const halfCell = this.terrainDims.cellSize / 2;
+        this.terrainCenter = { x: -halfCell, z: -halfCell };
 
         // Calculate normals and UVs
         const normals = new Float32Array(mesh.vertices.length);
@@ -681,8 +685,21 @@ export class Renderer {
         targetUp = [0, 1, 0];
 
         if (this.cameraMode === 'top') {
-            targetEye = [0, 80, 0.1]; // Top down
-            targetCenter = [0, 0, 0];
+            // Fit entire maze in view: compute height from maze size and aspect
+            const fov = Math.PI / 4;
+            const halfFov = fov / 2;
+            const dims = this.terrainDims;
+            const terrainSize = dims ? Math.max(dims.width, dims.height) * dims.cellSize : 40;
+            const halfSize = terrainSize / 2;
+            const heightForHeight = halfSize / Math.tan(halfFov);
+            const heightForWidth = halfSize / (Math.tan(halfFov) * aspect);
+            const topHeight = Math.max(heightForHeight, heightForWidth) + 5; // Pad a bit
+
+            const centerX = this.terrainCenter ? this.terrainCenter.x : 0;
+            const centerZ = this.terrainCenter ? this.terrainCenter.z : 0;
+
+            targetEye = [centerX, topHeight, centerZ + 0.1]; // Top down
+            targetCenter = [centerX, 0, centerZ];
         } else {
             // Follow camera
             if (this.physicsState) {
