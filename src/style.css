@@ -115,6 +115,8 @@ button:active {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
     pointer-events: none;
 }
 
@@ -147,6 +149,28 @@ button:active {
     border-color: rgba(255, 255, 255, 0.5);
     box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
     transform: rotate(90deg);
+}
+
+#view-toggle {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #fff;
+    padding: 0.7rem 1.4rem;
+    border-radius: 999px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-size: 0.9rem;
+    cursor: pointer;
+    margin: 0;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(10px);
+}
+
+#view-toggle:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.12);
 }
 
 #controls-hint {

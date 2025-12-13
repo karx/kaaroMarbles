@@ -2,6 +2,7 @@ export class Terrain {
     constructor() {
         this.width = 21;
         this.height = 21;
+        this.cellSize = 2.0;
         this.grid = null;
         this.vertices = [];
         this.indices = [];
@@ -11,7 +12,7 @@ export class Terrain {
     generate() {
         const rows = this.height;
         const cols = this.width;
-        const size = 2.0; // Size of each cell
+        const size = this.cellSize; // Size of each cell
 
         // 0 = Wall, 1 = Path
         this.grid = new Array(rows * cols).fill(0);
@@ -110,7 +111,7 @@ export class Terrain {
     }
 
     getHeight(x, z) {
-        const size = 2.0;
+        const size = this.cellSize;
         const cols = this.width;
         const rows = this.height;
 

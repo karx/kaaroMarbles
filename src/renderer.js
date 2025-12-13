@@ -5,6 +5,7 @@ export class Renderer {
         this.canvas = canvas;
         this.gl = null;
         this.program = null;
+        this.terrainDims = null;
 
         // Terrain buffers
         this.terrainVAO = null;
@@ -452,6 +453,11 @@ export class Renderer {
     setTerrain(terrain) {
         const mesh = terrain.getMesh();
         const gl = this.gl;
+        this.terrainDims = {
+            width: terrain.width,
+            height: terrain.height,
+            cellSize: terrain.cellSize || 2.0
+        };
 
         // Calculate normals and UVs
         const normals = new Float32Array(mesh.vertices.length);
@@ -673,7 +679,16 @@ export class Renderer {
         targetUp = [0, 1, 0];
 
         if (this.cameraMode === 'top') {
-            targetEye = [0, 80, 0.1]; // Top down
+            // Compute height to fit entire maze based on FOV and aspect
+            const fov = Math.PI / 4;
+            const halfFov = fov / 2;
+            const dims = this.terrainDims;
+            const terrainSize = dims ? Math.max(dims.width, dims.height) * dims.cellSize : 40;
+            const halfSize = terrainSize / 2;
+            const heightForHeight = halfSize / Math.tan(halfFov);
+            const heightForWidth = halfSize / (Math.tan(halfFov) * aspect);
+            const topHeight = Math.max(heightForHeight, heightForWidth) + 5; // Pad a bit
+            targetEye = [0, topHeight, 0.1]; // Top down
             targetCenter = [0, 0, 0];
         } else {
             // Follow camera

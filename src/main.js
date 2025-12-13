@@ -68,10 +68,7 @@ class Game {
         for (const radio of cameraRadios) {
             radio.addEventListener('change', (e) => {
                 if (e.target.checked) {
-                    this.renderer.setCameraMode(e.target.value);
-                    // Toggle camera details visibility
-                    const details = document.getElementById('camera-details');
-                    if (details) details.style.display = e.target.value === 'follow' ? 'block' : 'none';
+                    this.updateCameraMode(e.target.value);
                 }
             });
         }
@@ -100,6 +97,37 @@ class Game {
             camAngle.addEventListener('input', (e) => {
                 this.renderer.setCameraAngle(e.target.value);
             });
+        }
+
+        const viewToggle = document.getElementById('view-toggle');
+        if (viewToggle) {
+            viewToggle.addEventListener('click', () => {
+                const nextMode = this.renderer.cameraMode === 'follow' ? 'top' : 'follow';
+                this.updateCameraMode(nextMode);
+            });
+        }
+
+        this.updateCameraMode(this.renderer.cameraMode);
+    }
+
+    updateCameraMode(mode) {
+        this.renderer.setCameraMode(mode);
+
+        const details = document.getElementById('camera-details');
+        if (details) details.style.display = mode === 'follow' ? 'block' : 'none';
+
+        const followRadio = document.getElementById('cam-follow');
+        const topRadio = document.getElementById('cam-top');
+        if (followRadio) followRadio.checked = mode === 'follow';
+        if (topRadio) topRadio.checked = mode === 'top';
+
+        this.updateViewToggleLabel();
+    }
+
+    updateViewToggleLabel() {
+        const viewToggle = document.getElementById('view-toggle');
+        if (viewToggle) {
+            viewToggle.innerText = this.renderer.cameraMode === 'follow' ? 'Switch to Top' : 'Switch to Follow';
         }
     }
 
