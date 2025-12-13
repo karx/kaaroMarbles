@@ -260,6 +260,8 @@ export class Renderer {
             uniform vec2 u_goalPosition;
             uniform float u_time;
             uniform float u_marbleSpeed;
+            uniform float u_fogStart;
+            uniform float u_fogEnd;
             
             out vec4 outColor;
             
@@ -391,9 +393,7 @@ export class Renderer {
                 
                 // --- Fog ---
                 float dist = length(u_viewPos - v_worldPos);
-                float fogStart = 50.0;
-                float fogEnd = 150.0;
-                float fogFactor = clamp((dist - fogStart) / (fogEnd - fogStart), 0.0, 1.0);
+                float fogFactor = clamp((dist - u_fogStart) / (u_fogEnd - u_fogStart), 0.0, 1.0);
                 
                 // Fog color (mix with clear color approx)
                 vec3 fogColor = vec3(0.05, 0.05, 0.1); // Deep dark blue/black
@@ -434,6 +434,8 @@ export class Renderer {
         this.uniforms.goalPosition = this.gl.getUniformLocation(this.program, 'u_goalPosition');
         this.uniforms.time = this.gl.getUniformLocation(this.program, 'u_time');
         this.uniforms.marbleSpeed = this.gl.getUniformLocation(this.program, 'u_marbleSpeed');
+        this.uniforms.fogStart = this.gl.getUniformLocation(this.program, 'u_fogStart');
+        this.uniforms.fogEnd = this.gl.getUniformLocation(this.program, 'u_fogEnd');
     }
 
     compileShader(type, source) {
@@ -679,16 +681,7 @@ export class Renderer {
         targetUp = [0, 1, 0];
 
         if (this.cameraMode === 'top') {
-            // Compute height to fit entire maze based on FOV and aspect
-            const fov = Math.PI / 4;
-            const halfFov = fov / 2;
-            const dims = this.terrainDims;
-            const terrainSize = dims ? Math.max(dims.width, dims.height) * dims.cellSize : 40;
-            const halfSize = terrainSize / 2;
-            const heightForHeight = halfSize / Math.tan(halfFov);
-            const heightForWidth = halfSize / (Math.tan(halfFov) * aspect);
-            const topHeight = Math.max(heightForHeight, heightForWidth) + 5; // Pad a bit
-            targetEye = [0, topHeight, 0.1]; // Top down
+            targetEye = [0, 80, 0.1]; // Top down
             targetCenter = [0, 0, 0];
         } else {
             // Follow camera
@@ -722,6 +715,12 @@ export class Renderer {
         gl.uniform2fv(this.uniforms.goalPosition, this.goalPosition);
         gl.uniform1f(this.uniforms.time, timestamp / 1000.0); // Convert to seconds
         gl.uniform1f(this.uniforms.marbleSpeed, this.marbleVelocity);
+
+        // Fog tuning: less aggressive in top view to keep maze crisp on small screens
+        const fogStart = this.cameraMode === 'top' ? 220.0 : 150.0;
+        const fogEnd = this.cameraMode === 'top' ? 520.0 : 450.0;
+        gl.uniform1f(this.uniforms.fogStart, fogStart);
+        gl.uniform1f(this.uniforms.fogEnd, fogEnd);
 
         // Texture flag
         const useTex = this.useTextures ? 1 : 0;
